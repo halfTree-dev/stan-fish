@@ -145,3 +145,5 @@ host/ 和 lower/ 之间依靠 MQTT 进行元数据交换，MQTT 的协议如下
 ## 安全机制
 
 所有 MQTT 连接启用 TLS 加密，broker 仅接受持有有效客户端证书的连接。上位机与下位机的 UUID 及全部消息内容仅在加密通道内传输，未持有证书的第三方无法接入 broker，因此无法窃听或伪造 dominate/obey/reject/betray/command/feedback 等消息。
+
+下位机通过 broker 的原生 MQTT over TLS 监听接入。上位机运行在浏览器中，浏览器不能建立 TCP 连接，只能建立 WebSocket 连接，因此上位机通过 broker 的 WebSocket over TLS 监听接入；该监听同样要求客户端证书，证书由浏览器在 TLS 握手阶段提交，上位机程序不接触证书文件。

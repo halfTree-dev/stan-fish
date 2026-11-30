@@ -202,13 +202,13 @@ latitude 与 longitude 的 degrees 是带符号的十进制度，南纬与西经
     "parameters": [
         {
             "streaming": true,
-            "path": "UUID",
+            "path": "cam_UUID",
             "restarts": 0
         }
     ]
 }
 ```
-其中 streaming 表示推流进程是否存活，path 是下位机在 MediaMTX 上发布的路径名，等于下位机的 UUID，restarts 是启动以来推流进程重启的次数。
+其中 streaming 表示推流进程是否存活，path 是下位机在 MediaMTX 上发布的路径名，等于 `cam_` 前缀加下位机的 UUID，MediaMTX 只允许发布和读取以 `cam_` 开头的路径，restarts 是启动以来推流进程重启的次数。
 
 
 

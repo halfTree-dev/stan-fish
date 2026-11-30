@@ -24,7 +24,7 @@ class Camera(Device):
         self._hardware = hardware
 
         # 加载参数
-        self._path = path
+        self._path = f"cam_{path}"
         self._source_env = settings["source_url_env_name"]
         self._publish_env = settings["publish_base_url_env_name"]
         self._backoff_max = float(settings.get("restart_backoff_max_s", 30))
@@ -52,7 +52,7 @@ class Camera(Device):
         # -i 从 source 处指定输入 URL
         # -c 进行 stream copy，直接转发流
         # -f 输出封装为 RTSP
-        # 指明的输出路径是 base/path，base 来自 publish_base_url_env_name，path 是 manager_id
+        # 指明的输出路径是 base/path，base 来自 publish_base_url_env_name，path 是 cam_ 前缀加 manager_id
         return [
             FFMPEG,
             "-hide_banner",
@@ -69,6 +69,8 @@ class Camera(Device):
             "copy",
             "-f",
             "rtsp",
+            "-rtsp_transport",
+            "tcp",
             f"{base.rstrip('/')}/{self._path}",
         ]
 

@@ -42,9 +42,20 @@ class MqttService:
         if not config.get("mqtt_use_tls", False):
             return None
         cert_path = config.get("mqtt_tls_cert_path", "")
+        client_cert_path = config.get("mqtt_tls_client_cert_path", "")
+        client_key_path = config.get("mqtt_tls_client_key_path", "")
         if cert_path:
-            return ssl.create_default_context(cafile=cert_path)
-        return ssl.create_default_context()
+            context = ssl.create_default_context(cafile=cert_path)
+        else:
+            context = ssl.create_default_context()
+        if client_cert_path:
+            try:
+                context.load_cert_chain(client_cert_path, client_key_path or None)
+            except (OSError, ssl.SSLError) as exc:
+                raise RuntimeError(
+                    f"Cannot load MQTT client certificate {client_cert_path}: {exc}"
+                ) from exc
+        return context
 
     # 作为协程启动入口
     async def run(self, stop: asyncio.Event) -> None:
