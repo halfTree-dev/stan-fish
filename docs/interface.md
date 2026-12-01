@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
     app = null
 })
 ```
-在 MainView 启动后挂载时，自动实例化单例，并在卸载时自动销毁。不依赖 DOM 的常驻服务（MQTT 连接、协议状态机、采样、日志）则在 main.ts 中 `app.mount` 之后实例化并启动，不放进 MainView：MQTT 连接不依赖任何 DOM 元素，放进视图意味着将来增加路由时切换视图会断开连接。只有依赖 DOM 的部分（键盘监听、手柄轮询、弹窗层）放在 MainView。
+在 MainView 启动后挂载时，自动实例化单例，并在卸载时自动销毁。不依赖 DOM 的常驻服务（MQTT 连接、协议状态机、采样、日志）的实例集中定义在 `src/services/runtime.ts`，由 main.ts 在 `app.mount` 之后调用其中的 `startServices()` 启动，不放进 MainView：MQTT 连接不依赖任何 DOM 元素，放进视图意味着将来增加路由时切换视图会断开连接；放在 main.ts 则会形成 main.ts → App.vue → 视图 → main.ts 的循环导入，因为视图需要 import 服务实例。只有依赖 DOM 的部分（键盘监听、手柄轮询、弹窗层）放在 MainView。
 
 针对该软件的需求，计划创建以下单例，它们之间采用收发事件方案链接，与下位机 MqttService、Manager、DeviceManager 之间用 pyee 事件总线连接的结构一致：
 
