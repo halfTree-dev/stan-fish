@@ -27,8 +27,9 @@ const props = withDefaults(
     title: string
     help: readonly string[]
     readonly?: boolean
+    flush?: boolean
   }>(),
-  { readonly: false },
+  { readonly: false, flush: false },
 )
 
 interface GestureStart {
@@ -150,7 +151,7 @@ function toggleHelp(): void {
         <button type="button" class="window-button" aria-label="关闭" title="关闭" @click="close">×</button>
       </span>
     </header>
-    <div class="window-body">
+    <div class="window-body" :class="{ 'is-flush': flush }">
       <slot />
       <div v-if="helpOpen" class="help-overlay">
         <h3 class="help-title">{{ title }} 帮助</h3>

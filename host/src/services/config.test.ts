@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parsePort, readConnectionDefaults, readText, toMqttConfig } from './config'
+import { parsePort, readConnectionDefaults, readMediaConfig, readText, toMqttConfig, whepUrl } from './config'
 
 describe('config helpers', () => {
   it('reads trimmed text and treats missing values as empty', () => {
@@ -40,5 +40,19 @@ describe('config helpers', () => {
       clientId: 'client',
     })
     expect(toMqttConfig({ host: 'h', port: 'bad', username: 'u', password: 'p' }, 'client').port).toBe(0)
+  })
+})
+
+describe('media config', () => {
+  it('reads the mediamtx settings from the environment', () => {
+    expect(
+      readMediaConfig({ MTX_IP: ' 192.168.56.10 ', MTX_WEBRTC_HTTP_PORT: '8889', MTX_READ_USER: 'viewer', MTX_READ_PASSWORD: 'pw' }),
+    ).toEqual({ ip: '192.168.56.10', webrtcHttpPort: 8889, readUser: 'viewer', readPassword: 'pw' })
+    expect(readMediaConfig({})).toEqual({ ip: '', webrtcHttpPort: 0, readUser: '', readPassword: '' })
+  })
+
+  it('builds the whep endpoint from the published path', () => {
+    const config = readMediaConfig({ MTX_IP: 'vm', MTX_WEBRTC_HTTP_PORT: '8889' })
+    expect(whepUrl(config, 'cam_abc')).toBe('http://vm:8889/cam_abc/whep')
   })
 })

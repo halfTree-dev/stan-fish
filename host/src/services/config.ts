@@ -48,3 +48,23 @@ export function toMqttConfig(defaults: ConnectionDefaults, clientId: string): Mq
     clientId,
   }
 }
+
+export interface MediaConfig {
+  readonly ip: string
+  readonly webrtcHttpPort: number
+  readonly readUser: string
+  readonly readPassword: string
+}
+
+export function readMediaConfig(env: Environment): MediaConfig {
+  return {
+    ip: readText(env, 'MTX_IP'),
+    webrtcHttpPort: parsePort(readText(env, 'MTX_WEBRTC_HTTP_PORT')) ?? 0,
+    readUser: readText(env, 'MTX_READ_USER'),
+    readPassword: readText(env, 'MTX_READ_PASSWORD'),
+  }
+}
+
+export function whepUrl(config: MediaConfig, path: string): string {
+  return `http://${config.ip}:${config.webrtcHttpPort}/${path}/whep`
+}
