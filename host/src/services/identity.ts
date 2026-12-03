@@ -1,3 +1,6 @@
+// identity.ts
+// 使用 localStorage 在本地储存自己的 UUID
+
 import { createUuid, isValidUuid } from '../lib/uuid'
 
 export const IDENTITY_STORAGE_KEY = 'stan-fish.host.uuid'
