@@ -1,8 +1,7 @@
 <script setup lang="ts">
+import { RouterView } from 'vue-router'
 </script>
 
 <template>
-  <main class="placeholder">
-    <h1>stan-fish host</h1>
-  </main>
+  <router-view />
 </template>
