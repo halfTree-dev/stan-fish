@@ -43,17 +43,21 @@ onBeforeUnmount(() => {
 
     <!-- 操作面板 -->
     <section class="workspace" :class="{ 'is-empty': windows.isEmpty }">
-      <span v-if="windows.isEmpty" class="workspace-mark" aria-hidden="true">STAN-FISH</span>
+      <Transition name="fade">
+        <span v-if="windows.isEmpty" class="workspace-mark" aria-hidden="true">STAN-FISH</span>
+      </Transition>
       <WindowLayer />
     </section>
 
 
     <!-- 选项弹窗 -->
-    <ConnectionModal v-if="active === 'connection'" @close="close" />
-    <DevicesModal v-else-if="active === 'devices'" @close="close" />
-    <ControlModal v-else-if="active === 'control'" @close="close" />
-    <ObservationModal v-else-if="active === 'observation'" @close="close" />
-    <LogModal v-else-if="active === 'logs'" @close="close" />
-    <SettingsModal v-else-if="active === 'settings'" @close="close" />
+    <Transition name="fade" mode="out-in">
+      <ConnectionModal v-if="active === 'connection'" @close="close" />
+      <DevicesModal v-else-if="active === 'devices'" @close="close" />
+      <ControlModal v-else-if="active === 'control'" @close="close" />
+      <ObservationModal v-else-if="active === 'observation'" @close="close" />
+      <LogModal v-else-if="active === 'logs'" @close="close" />
+      <SettingsModal v-else-if="active === 'settings'" @close="close" />
+    </Transition>
   </div>
 </template>

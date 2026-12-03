@@ -153,11 +153,13 @@ function toggleHelp(): void {
     </header>
     <div class="window-body" :class="{ 'is-flush': flush }">
       <slot />
-      <div v-if="helpOpen" class="help-overlay">
-        <h3 class="help-title">{{ title }} 帮助</h3>
-        <p v-for="(line, index) in help" :key="index" class="help-line">{{ line }}</p>
-        <InlineButton @click="helpOpen = false">关闭</InlineButton>
-      </div>
+      <Transition name="fade">
+        <div v-if="helpOpen" class="help-overlay">
+          <h3 class="help-title">{{ title }} 帮助</h3>
+          <p v-for="(line, index) in help" :key="index" class="help-line">{{ line }}</p>
+          <InlineButton @click="helpOpen = false">关闭</InlineButton>
+        </div>
+      </Transition>
     </div>
     <div
       v-for="edge in RESIZE_EDGES"

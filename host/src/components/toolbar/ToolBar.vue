@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import { useConnectionStore, useDevicesStore } from '../../stores'
 import { TABS, type TabId } from './tabs'
+import ToolMarker from '../ui/ToolMarker.vue'
 
 defineProps<{
   active: TabId | null
@@ -50,11 +51,10 @@ function select(tab: TabId): void {
     >
       <span class="tool-index">{{ tab.index }}</span>
       <span class="tool-label">{{ tab.label }}</span>
-      <span
+      <ToolMarker
         v-if="tab.id === 'connection' || tab.id === 'control'"
-        class="tool-marker"
-        :class="{ 'is-on': isConnected(tab.id) }"
-        :aria-label="isConnected(tab.id) ? '已连接' : '未连接'"
+        :kind="tab.id === 'control' ? 'control' : 'connection'"
+        :on="isConnected(tab.id)"
       />
       <span v-else-if="tab.id === 'devices'" class="tool-count">{{ deviceCount }}</span>
     </button>

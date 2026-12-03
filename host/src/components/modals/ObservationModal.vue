@@ -180,14 +180,16 @@ function exportCsv(): void {
       </div>
     </section>
 
-    <div v-if="detail" class="detail" @click.self="detail = null">
-      <div class="detail-box">
-        <header class="detail-head">
-          <span class="section-index">{{ formatTimestamp(detail.timestamp) }}</span>
-          <InlineButton @click="detail = null">关闭</InlineButton>
-        </header>
-        <pre class="detail-json">{{ JSON.stringify(detail.devices, null, 2) }}</pre>
+    <Transition name="fade">
+      <div v-if="detail" class="detail" @click.self="detail = null">
+        <div class="detail-box">
+          <header class="detail-head">
+            <span class="section-index">{{ formatTimestamp(detail.timestamp) }}</span>
+            <InlineButton @click="detail = null">关闭</InlineButton>
+          </header>
+          <pre class="detail-json">{{ JSON.stringify(detail.devices, null, 2) }}</pre>
+        </div>
       </div>
-    </div>
+    </Transition>
   </ModalShell>
 </template>

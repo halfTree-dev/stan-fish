@@ -2,6 +2,7 @@
 import { useConnectionStore } from '../../stores'
 import { reasonText } from '../../lib/reasons'
 import InlineButton from '../ui/InlineButton.vue'
+import ToolMarker from '../ui/ToolMarker.vue'
 import ModalShell from './ModalShell.vue'
 
 const emit = defineEmits<{
@@ -20,7 +21,7 @@ const connection = useConnectionStore()
     </template>
 
     <p class="status">
-      <span class="tool-marker" :class="{ 'is-on': connection.isConnected }" />
+      <ToolMarker kind="connection" :on="connection.isConnected" decorative />
       <span>{{ connection.statusText }}</span>
       <span v-if="connection.reason" class="status-reason">{{ reasonText(connection.reason) }}</span>
     </p>

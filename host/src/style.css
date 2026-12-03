@@ -9,19 +9,20 @@
   --font-sans: 'Helvetica Neue', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
 
-  --text-display: 88px;
+  --text-display: 80px;
   --leading-display: 0.98;
   --tracking-display: -0.03em;
-  --text-heading-lg: 56px;
+  --text-heading-lg: 50px;
   --leading-heading-lg: 1;
   --tracking-heading-lg: -0.02em;
-  --text-heading: 32px;
+  --text-heading: 29px;
   --leading-heading: 1.05;
-  --text-body-lg: 20px;
+  --text-body-lg: 18px;
   --leading-body-lg: 1.4;
-  --text-body: 15px;
+  --text-body: 14px;
   --leading-body: 1.5;
-  --text-label: 11px;
+  --text-caption: 12px;
+  --text-label: 10px;
   --leading-label: 1.3;
   --tracking-label: 0.08em;
 
@@ -144,27 +145,39 @@ button:disabled {
   display: flex;
   align-items: stretch;
   gap: var(--spacing-48);
-  height: 56px;
+  height: 40px;
   padding: 0 var(--spacing-32);
   border-bottom: 2px solid var(--rule-strong);
   background: var(--ground);
 }
 
 .tool-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-8);
   margin-bottom: -2px;
   border-bottom: 2px solid transparent;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  transition: border-color 200ms;
+  transition: border-color 200ms, transform 150ms;
+  transform-origin: left bottom;
+}
+
+.tool-tab::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  right: 0;
 }
 
 .tool-tab:hover {
   border-bottom-color: var(--rule-strong);
+  transform: skewX(-8deg);
 }
 
 .tool-tab.is-active {
@@ -185,15 +198,49 @@ button:disabled {
 
 .tool-marker {
   display: inline-block;
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--text);
-  transition: background-color 200ms, border-color 200ms;
+  width: 16px;
+  height: 16px;
+  color: var(--text);
+  transition: color 200ms;
+}
+
+.tool-marker svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: miter;
 }
 
 .tool-marker.is-on {
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tool-marker.is-on .marker-body {
+  fill: currentColor;
+}
+
+.tool-marker.is-on .marker-detail {
+  stroke: var(--on-accent);
+}
+
+.tool-marker-dot {
+  stroke: none;
+  fill: currentColor;
+}
+
+.tool-marker.is-on .marker-dot {
+  fill: var(--on-accent);
+}
+
+.marker-plug {
+  transition: transform 200ms;
+}
+
+.tool-marker:not(.is-on) .marker-plug {
+  transform: translateY(4px);
 }
 
 .workspace {
@@ -237,7 +284,7 @@ button:disabled {
   height: 32px;
   padding: 0 4px 0 var(--spacing-16);
   border-bottom: 2px solid var(--rule-strong);
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -264,15 +311,28 @@ button:disabled {
 }
 
 .window-button {
+  position: relative;
   width: 28px;
   height: 28px;
   font-size: var(--text-body-lg);
   line-height: 1;
   text-align: center;
+  transition: color 200ms, transform 150ms;
+  transform-origin: left center;
+}
+
+.window-button::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  right: 0;
 }
 
 .window-button:hover {
   color: var(--accent-text);
+  transform: skewX(-8deg);
 }
 
 .window-body {
@@ -403,7 +463,7 @@ button:disabled {
 
 .help-title {
   margin: 0 0 var(--spacing-16);
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -417,7 +477,7 @@ button:disabled {
 .window-note {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-caption);
 }
 
 .thruster {
@@ -509,7 +569,7 @@ button:disabled {
 .thruster-status {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -553,7 +613,7 @@ button:disabled {
 
 .switch-state,
 .switch-pending {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 
@@ -590,7 +650,7 @@ button:disabled {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 4px var(--spacing-16);
-  font-size: 13px;
+  font-size: var(--text-caption);
 }
 
 .gnss-fields dt {
@@ -615,7 +675,7 @@ button:disabled {
 
 .leaflet-container {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-caption);
   background: var(--rule);
 }
 
@@ -760,20 +820,35 @@ button:disabled {
 }
 
 .inline-button {
+  position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
   padding: 4px 0 2px;
   border-bottom: 2px solid var(--rule-strong);
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
-  transition: border-color 200ms;
+  transition: border-color 200ms, transform 150ms;
+  transform-origin: left bottom;
+}
+
+.inline-button::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  right: 0;
 }
 
 .inline-button:hover {
   border-bottom-color: var(--accent);
+}
+
+.inline-button:hover:not(:disabled) {
+  transform: skewX(-8deg);
 }
 
 .inline-button:active {
@@ -822,7 +897,7 @@ button:disabled {
 
 .field-error {
   color: var(--accent-text);
-  font-size: 13px;
+  font-size: var(--text-caption);
 }
 
 .fields {
@@ -910,7 +985,7 @@ button:disabled {
 }
 
 .device-id {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -924,17 +999,29 @@ button:disabled {
 }
 
 .chip {
+  position: relative;
   padding: 4px 6px;
   border: 1px solid var(--rule);
   font-size: var(--text-label);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
   white-space: nowrap;
-  transition: border-color 200ms, background-color 200ms, color 200ms;
+  transition: border-color 200ms, background-color 200ms, color 200ms, transform 150ms;
+  transform-origin: left bottom;
+}
+
+.chip::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  right: 0;
 }
 
 .chip:hover:not(:disabled) {
   border-color: var(--accent);
+  transform: skewX(-8deg);
 }
 
 .chip.is-on {
@@ -1013,7 +1100,7 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--text-caption);
 }
 
 .detail {
@@ -1048,7 +1135,7 @@ button:disabled {
   padding: var(--spacing-24);
   overflow: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--text-caption);
   line-height: 1.5;
 }
 
@@ -1065,7 +1152,7 @@ button:disabled {
   gap: var(--spacing-16);
   padding: 6px 0 6px var(--spacing-16);
   border-left: 2px solid var(--rule);
-  font-size: 13px;
+  font-size: var(--text-caption);
   transition: border-color 200ms, background-color 200ms;
 }
 
@@ -1124,7 +1211,7 @@ button:disabled {
 }
 
 .setting-desc {
-  font-size: 13px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 
@@ -1202,7 +1289,7 @@ button:disabled {
 
 .notify-title {
   margin: 0 0 4px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -1210,6 +1297,20 @@ button:disabled {
 
 .notify-message {
   margin: 0;
+}
+
+.fade-enter-active {
+  transition: opacity 200ms;
+}
+
+.fade-leave-active {
+  transition: opacity 120ms;
+  pointer-events: none;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 
 .popup-fade-enter-active,

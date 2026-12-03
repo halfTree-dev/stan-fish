@@ -58,11 +58,13 @@ async function activate(lowerId: string): Promise<void> {
         <span class="device-name">{{ item.name }}</span>
         <span class="device-id">{{ item.id }}</span>
       </div>
-      <PeripheralChips
-        v-if="devices.isFollowed(item.id)"
-        :lower-id="item.id"
-        :disabled="isDisabled(item.id)"
-      />
+      <Transition name="fade">
+        <PeripheralChips
+          v-if="devices.isFollowed(item.id)"
+          :lower-id="item.id"
+          :disabled="isDisabled(item.id)"
+        />
+      </Transition>
     </div>
   </div>
 </template>

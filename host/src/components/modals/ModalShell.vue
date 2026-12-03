@@ -29,7 +29,6 @@ onBeforeUnmount(() => {
   <div class="modal" role="dialog" aria-modal="true" :aria-label="title">
     <header class="modal-head">
       <span class="modal-index">{{ index }}</span>
-      <span class="modal-rule" />
       <h2 class="modal-title">{{ title }}</h2>
     </header>
     <div class="modal-body">

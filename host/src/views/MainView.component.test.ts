@@ -82,6 +82,26 @@ describe('MainView', () => {
     expect(wrapper.findAll('.tool-marker')[0].classes()).toContain('is-on')
   })
 
+  it('marks the connection and control tabs with a plug and a gamepad icon', async () => {
+    const wrapper = mountView()
+    const markers = wrapper.findAll('.tool-marker')
+    expect(markers).toHaveLength(2)
+    expect(markers.map((node) => node.attributes('aria-label'))).toEqual(['未连接', '未控制'])
+    expect(markers.every((node) => node.attributes('role') === 'img')).toBe(true)
+    expect(markers[0].find('svg .marker-plug').exists()).toBe(true)
+    expect(markers[1].find('svg .marker-body').exists()).toBe(true)
+    expect(markers.map((node) => node.find('svg').element.namespaceURI)).toEqual([
+      'http://www.w3.org/2000/svg',
+      'http://www.w3.org/2000/svg',
+    ])
+    expect(markers[0].find('svg path').element.namespaceURI).toBe('http://www.w3.org/2000/svg')
+    useConnectionStore().applyState({ state: 'connected', reason: 'connack received' })
+    useDevicesStore().setControl({ state: 'established', target: A, reason: 'obey received' })
+    await nextTick()
+    expect(markers.map((node) => node.attributes('aria-label'))).toEqual(['已连接', '控制中'])
+    expect(markers.every((node) => node.classes().includes('is-on'))).toBe(true)
+  })
+
   it('lists devices with peripheral chips for the followed ones and opens windows from the chips', async () => {
     const wrapper = mountView()
     const devices = useDevicesStore()
@@ -158,6 +178,7 @@ describe('MainView', () => {
     expect((inputs[0].element as HTMLInputElement).value).toBe('broker.example')
     expect((inputs[3].element as HTMLInputElement).type).toBe('password')
     expect(footButton(wrapper, '连接')).toBeDefined()
+    expect(wrapper.find('.status .tool-marker').attributes('aria-hidden')).toBe('true')
     connection.applyState({ state: 'connecting', reason: 'connect requested' })
     await nextTick()
     expect(wrapper.findAll('.fields input').every((node) => node.attributes('disabled') !== undefined)).toBe(true)
@@ -197,5 +218,74 @@ describe('MainView', () => {
     expect(wrapper.find('.detail-json').text()).toContain('"magnet"')
     await wrapper.find('.detail-head button').trigger('click')
     expect(wrapper.find('.detail').exists()).toBe(false)
+  })
+})
+
+describe('MainView with the real transitions', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    document.documentElement.dataset.theme = 'light'
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  function mountReal(): VueWrapper {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    return mount(MainView, { global: { plugins: [pinia], stubs: { transition: false } } })
+  }
+
+  function settle(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 150))
+  }
+
+  it('fades a modal in and keeps it in the DOM until its fade-out ends', async () => {
+    const wrapper = mountReal()
+    await openTab(wrapper, '日志')
+    expect(wrapper.find('.modal').classes()).toContain('fade-enter-active')
+    await settle()
+    expect(wrapper.find('.modal').classes()).not.toContain('fade-enter-active')
+    await footButton(wrapper, '退出').trigger('click')
+    expect(wrapper.find('.modal').classes()).toContain('fade-leave-active')
+    await settle()
+    expect(wrapper.find('.modal').exists()).toBe(false)
+  })
+
+  it('fades the open modal out before the next one fades in', async () => {
+    const wrapper = mountReal()
+    await openTab(wrapper, '日志')
+    await settle()
+    await openTab(wrapper, '设置')
+    expect(wrapper.findAll('.modal')).toHaveLength(1)
+    expect(wrapper.find('.modal-title').text()).toBe('日志')
+    expect(wrapper.find('.modal').classes()).toContain('fade-leave-active')
+    await settle()
+    expect(wrapper.findAll('.modal')).toHaveLength(1)
+    expect(wrapper.find('.modal-title').text()).toBe('设置')
+    expect(wrapper.find('.modal').classes()).not.toContain('fade-enter-active')
+  })
+
+  it('fades the detail overlay and the workspace mark', async () => {
+    const wrapper = mountReal()
+    expect(wrapper.find('.workspace-mark').exists()).toBe(true)
+    useSnapshotsStore().sync([
+      { timestamp: new Date(2026, 10, 30, 12, 0, 0).getTime(), devices: { [A]: { thruster: { device: 'thruster', related: 'pwm_duty', parameters: [] } } } },
+    ])
+    await openTab(wrapper, '观测')
+    await settle()
+    await wrapper.find('.list-row').trigger('click')
+    expect(wrapper.find('.detail').classes()).toContain('fade-enter-active')
+    await settle()
+    await wrapper.find('.detail-head button').trigger('click')
+    expect(wrapper.find('.detail').classes()).toContain('fade-leave-active')
+    await settle()
+    expect(wrapper.find('.detail').exists()).toBe(false)
+    useWindowsStore().open(A, 'thruster')
+    await nextTick()
+    expect(wrapper.find('.workspace-mark').classes()).toContain('fade-leave-active')
+    await settle()
+    expect(wrapper.find('.workspace-mark').exists()).toBe(false)
   })
 })

@@ -22,19 +22,21 @@ function isOperable(item: { kind: string; lowerId: string }): boolean {
 </script>
 
 <template>
-  <WindowFrame
-    v-for="item in windows.items"
-    :key="item.id"
-    :item="item"
-    :title="title(item)"
-    :help="HELP_TEXTS[item.kind]"
-    :readonly="!isOperable(item)"
-    :flush="item.kind === 'gnss' || item.kind === 'camera'"
-  >
-    <ThrusterWindow v-if="item.kind === 'thruster'" :lower-id="item.lowerId" />
-    <MagnetWindow v-else-if="item.kind === 'magnet'" :lower-id="item.lowerId" />
-    <LightWindow v-else-if="item.kind === 'light'" :lower-id="item.lowerId" />
-    <GnssWindow v-else-if="item.kind === 'gnss'" :lower-id="item.lowerId" />
-    <CameraWindow v-else-if="item.kind === 'camera'" :lower-id="item.lowerId" />
-  </WindowFrame>
+  <TransitionGroup name="fade">
+    <WindowFrame
+      v-for="item in windows.items"
+      :key="item.id"
+      :item="item"
+      :title="title(item)"
+      :help="HELP_TEXTS[item.kind]"
+      :readonly="!isOperable(item)"
+      :flush="item.kind === 'gnss' || item.kind === 'camera'"
+    >
+      <ThrusterWindow v-if="item.kind === 'thruster'" :lower-id="item.lowerId" />
+      <MagnetWindow v-else-if="item.kind === 'magnet'" :lower-id="item.lowerId" />
+      <LightWindow v-else-if="item.kind === 'light'" :lower-id="item.lowerId" />
+      <GnssWindow v-else-if="item.kind === 'gnss'" :lower-id="item.lowerId" />
+      <CameraWindow v-else-if="item.kind === 'camera'" :lower-id="item.lowerId" />
+    </WindowFrame>
+  </TransitionGroup>
 </template>
