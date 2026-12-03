@@ -51,7 +51,8 @@
   --rule-strong: #000000;
   --hover-ground: #f0f0f0;
   --accent: #ff0000;
-  --on-accent: #ffffff;
+  --accent-text: #d40000;
+  --on-accent: #000000;
   --link: #0057b8;
   --block: #ffcc00;
   --on-block: #000000;
@@ -76,6 +77,7 @@
   --grid: rgba(255, 255, 255, 0.08);
   --pending-overlay: rgba(255, 0, 0, 0.35);
   --overlay: rgba(0, 0, 0, 0.75);
+  --accent-text: #ff3333;
 
   color-scheme: dark;
 }
@@ -171,14 +173,14 @@ button:disabled {
 
 .tool-index {
   font-size: var(--text-label);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tool-count {
   font-size: var(--text-label);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tool-marker {
@@ -270,7 +272,7 @@ button:disabled {
 }
 
 .window-button:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .window-body {
@@ -556,7 +558,7 @@ button:disabled {
 }
 
 .switch-pending {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .gnss {
@@ -681,7 +683,7 @@ button:disabled {
   font-size: var(--text-label);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .modal-rule {
@@ -748,7 +750,7 @@ button:disabled {
   font-size: var(--text-label);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .section-rule {
@@ -784,7 +786,7 @@ button:disabled {
 }
 
 .inline-button.is-accent {
-  color: var(--accent);
+  color: var(--accent-text);
   border-bottom-color: var(--accent);
 }
 
@@ -819,7 +821,7 @@ button:disabled {
 }
 
 .field-error {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 13px;
 }
 
@@ -897,7 +899,7 @@ button:disabled {
   font-size: var(--text-label);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .device-name {
@@ -1000,7 +1002,7 @@ button:disabled {
   font-size: var(--text-label);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .list-time {
@@ -1074,7 +1076,7 @@ button:disabled {
 
 .log-row.is-warn .log-level,
 .log-row.is-error .log-level {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .log-time,

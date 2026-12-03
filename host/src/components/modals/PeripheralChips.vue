@@ -23,6 +23,7 @@ const windows = useWindowsStore()
       :class="{ 'is-on': windows.isOpen(lowerId, item.device) }"
       :disabled="disabled"
       :title="item.label"
+      :aria-pressed="windows.isOpen(lowerId, item.device)"
       @click="windows.toggle(lowerId, item.device)"
     >
       {{ item.label }}
