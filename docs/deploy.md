@@ -1,3 +1,13 @@
+# 部署总览
+
+系统由三部分组成。VPS 上运行 Mosquitto 与 MediaMTX，工控机上运行下位机，操作者的工作站上运行上位机站点。
+
+证书方面，VPS 的 `setup.sh` 会生成自签 CA 并签发客户端证书：
+
+下位机要取 `ca.crt`、`client.crt`、`client.key`，
+
+工作站要取 `ca.crt`、`client.p12` 与 `p12.password`。
+
 # 下位机在工控机上的部署
 
 安装 Docker
@@ -13,6 +23,11 @@ curl -fsSL https://get.docker.com -o get-docker.sh && sudo sh get-docker.sh --mi
 sudo systemctl enable --now docker
 ```
 
+把当前用户加入 docker 组，重新登录后可以不带 sudo 使用 docker
+```sh
+sudo usermod -aG docker "$USER"
+```
+
 时间对齐
 ```sh
 sudo timedatectl set-ntp true
@@ -21,27 +36,37 @@ sudo timedatectl set-ntp true
 准备将软件包安装到 `/opt` 之下，执行拉取
 ```sh
 sudo mkdir -p /opt/stan-fish && sudo chown "$USER" /opt/stan-fish
-git clone <仓库地址> /opt/stan-fish/lower
+git clone <仓库地址> /opt/stan-fish/repo
 mkdir -p /opt/stan-fish/lower-deploy/certs
 ```
 
-在 `lower-deploy` 编辑 `lower.config.json`, `.env` 和 `uuid.config.json`
+仓库是 monorepo，`lower/` 与 `host/` 各是一个构建上下文，整体克隆到 `repo`，下文 compose 中的 `context` 指向 `repo/lower`。
+
+在 `lower-deploy` 编辑 `lower.config.json`, `.env` 和 `uuid.config.json`。`lower.config.json` 以仓库中的 `repo/lower/src/lower.config.json` 为底稿，它包含协议周期、外设引脚等全部字段，下文只摘录需要改动的 MQTT 段落。镜像本身不包含这两个配置文件（`lower/.dockerignore` 排除了 `*.config.json`），它们由下方 compose 挂载进容器。
+
 ```sh
 MQTT_PASS=<broker 密码>
 CAMERA_SOURCE_URL=rtsp://...
 MEDIAMTX_PUBLISH_URL=rtsp://<MTX_PUB_USER>:<MTX_PUB_PASSWORD>@<VM_IP>:<MTX_RTSP_PORT>
 ```
-推流地址携带 VPS 上 `.env` 中的 MediaMTX 发布账号，因为 MediaMTX 对发布启用了鉴权。地址不包含路径，下位机程序会在其后追加 `cam_<UUID>`，MediaMTX 只允许发布和读取以 `cam_` 开头的路径。
+
+推流地址携带 VPS 上 `.env` 中的 MediaMTX 发布账号，因为 MediaMTX 对发布启用了鉴权。地址不包含路径，下位机程序会在其后追加 `cam_<UUID>`，MediaMTX 只允许发布和读取以 `cam_` 开头的路径。密码、推流地址中含有 `$`、`#` 或空格时用单引号包住整段值。
+
 ```sh
 chmod 600 .env
 ```
+
 ```sh
 printf '{\n    "uuid": "%s"\n}\n' "$(cat /proc/sys/kernel/random/uuid)" > uuid.config.json
 ```
 
-`lower.config.json` 中的 MQTT 段落指向 broker 的 TLS 监听，并给出 CA 证书与客户端证书在容器内的路径。证书文件由下方 compose 从 `lower-deploy/certs` 挂载到 `/app/certs`。
+`uuid.config.json` 生成后不要再改动，它决定该下位机在协议中的话题（如 `host/dominate/<UUID>`）。bind 挂载的三个源文件必须在 `docker compose up` 之前存在，否则 Docker 会在宿主机上创建同名目录，容器启动时读到的是目录而不是文件。
+
+`lower.config.json` 中的 MQTT 段落指向 broker 的 TLS 监听，并给出 CA 证书与客户端证书在容器内的路径。证书文件由下方 compose 从 `lower-deploy/certs` 挂载到 `/app/certs`。其中 `mqtt_broker` 必须与 VPS `.env` 的 `VM_IP` 逐字相同（或填 `MQTT_HOSTNAME` 设定的域名），TLS 握手时程序用这个地址核对服务器证书的 SAN，写成别的地址会因主机名不匹配而失败。`client_name` 是下位机在 alive 报文里报告的名称，同时是 MQTT 的客户端标识，每台下位机必须不同，否则同名的两台会互相把对方踢下线。
+
 ```json
 {
+    "client_name": "<下位机名称>",
     "mqtt_broker": "<VM_IP>",
     "mqtt_port": 8883,
     "mqtt_use_tls": true,
@@ -55,9 +80,15 @@ printf '{\n    "uuid": "%s"\n}\n' "$(cat /proc/sys/kernel/random/uuid)" > uuid.c
 }
 ```
 
-broker 只接受持有有效客户端证书的连接，下位机缺少客户端证书时 TLS 握手会失败。客户端证书由 VPS 上的 `issue-client-cert.sh` 签发，详见下文，取回 `ca.crt`、`client.crt`、`client.key` 三个文件放入 `lower-deploy/certs/`。容器内进程以 uid 1000 运行，这三个文件需要由宿主机上 uid 为 1000 的用户持有，私钥只对持有者可读。
+broker 只接受持有有效客户端证书的连接，下位机缺少客户端证书时 TLS 握手会失败。客户端证书由 VPS 上的 `issue-client-cert.sh` 签发，详见下文，取回 `ca.crt`、`client.crt`、`client.key` 三个文件放入 `lower-deploy/certs/`
+
 ```sh
-chown 1000:1000 certs/client.key
+scp root@<VM_IP>:<VPS 上的 mqtt-media-stack 路径>/clients/<下位机名称>/{ca.crt,client.crt,client.key} /opt/stan-fish/lower-deploy/certs/
+```
+
+下方 compose 把 `user` 设为 `0:0`，容器内进程以 root 运行，读取这些文件不受属主限制；私钥只保留持有者的读权限，防止工控机上的其他用户读取
+
+```sh
 chmod 600 certs/client.key
 chmod 644 certs/ca.crt certs/client.crt
 ```
@@ -68,7 +99,7 @@ services:
   lower:
     build:
       # 指明构建源码仓库
-      context: ../lower
+      context: ../repo/lower
       # 指明目标是 prod
       target: prod
 
@@ -123,6 +154,11 @@ services:
 ```
 指定国内镜像以使得拉取不会折磨自己。
 
+写入后重启守护进程，镜像站才会生效
+```sh
+sudo systemctl restart docker
+```
+
 构建并启动
 
 ```sh
@@ -147,14 +183,16 @@ docker inspect lower --format '{{.State.Status}} restarts={{.RestartCount}}'
 docker compose stop
 # 只改了 lower.config.json
 docker compose restart
+# 只改了 .env 或 compose.yml：环境变量在创建容器时注入，restart 不会重新读取，需要重建容器
+docker compose up -d
 # 若工作区内容改变，执行重建镜像，然后重建容器启动
 # docker 本身也具备缓存机制，所以未变动 layer 的部分也不会完全重构
 docker compose up -d
 # 显式重建镜像
 docker compose build
 
-git -C ../lower pull --ff-only && docker compose up -d --build
-git -C ../lower checkout <sha> && docker compose up -d --build
+git -C ../repo pull --ff-only && docker compose up -d --build
+git -C ../repo checkout <sha> && docker compose up -d --build
 
 # 清理悬空镜像
 docker image prune
@@ -198,7 +236,7 @@ MQTT_TLS_PORT=8883
 MQTT_WS_PORT=9001
 # 需要签发客户端证书的设备名称，以空格分隔；下位机建议命名为 lower-<名称>，上位机工作站建议命名为 host-<名称>
 # 留空则 setup.sh 不签发任何客户端证书，之后可用 issue-client-cert.sh 随时补签
-MQTT_CLIENTS=lower-kingfish host-station
+MQTT_CLIENTS="lower-kingfish host-station"
 
 MTX_PUB_USER=publisher
 MTX_PUB_PASSWORD=pub-secret-123
@@ -208,6 +246,8 @@ MTX_RTSP_PORT=8554
 MTX_WEBRTC_HTTP_PORT=8889
 MTX_WEBRTC_UDP_PORT=8189
 ```
+
+`.env` 同时被 docker compose 和 `setup.sh` 读取，后者用 bash 的 `.` 加载它，因此含空格的值必须加双引号；密码含 `$`、`#` 或空格时用单引号包住，避免被当作变量或注释。
 
 然后编辑 `compose.yaml`
 ```sh
@@ -248,6 +288,18 @@ services:
         read_only: true
 ```
 值得一提的是 `docker compose` 会自动读取 `.env`，所以这其中的环境变量有值
+
+云厂商安全组与 VPS 自身的防火墙（如 ufw）需要放通下列入站端口，否则客户端在 TCP 层就连不上
+
+| 端口 | 协议 | 允许来源 | 用途 |
+|---|---|---|---|
+| `MQTT_TLS_PORT`（默认 8883） | TCP | 下位机所在网络 | 下位机的 MQTT over TLS |
+| `MQTT_WS_PORT`（默认 9001） | TCP | 上位机工作站 | 浏览器的 MQTT over WebSocket over TLS |
+| `MTX_RTSP_PORT`（默认 8554） | TCP | 下位机所在网络 | 下位机 ffmpeg 推流 |
+| `MTX_WEBRTC_HTTP_PORT`（默认 8889） | TCP | 上位机工作站 | 浏览器的 WHEP 信令 |
+| `MTX_WEBRTC_UDP_PORT`（默认 8189） | UDP | 上位机工作站 | 浏览器的 WebRTC 媒体通道 |
+
+1883 只绑定在宿主机回环地址，不对公网开放。
 
 然后编辑 `mosquitto/config`
 ```sh
@@ -376,7 +428,7 @@ openssl x509 -req -in mosquitto/certs/server.csr \
 openssl verify -CAfile mosquitto/certs/ca.crt mosquitto/certs/server.crt
 
 # 更改权限
-chown 1883:1883 mosquitto/certs/*
+chown 1883:1883 mosquitto/certs/server.key mosquitto/certs/server.crt mosquitto/certs/ca.crt
 chmod 600 mosquitto/certs/ca.key mosquitto/certs/server.key
 chmod 644 mosquitto/certs/ca.crt mosquitto/certs/server.crt
 
@@ -385,7 +437,6 @@ mkdir -p clients
 for name in ${MQTT_CLIENTS:-}; do
   p12_password="$(openssl rand -base64 18)"
   ./issue-client-cert.sh "$name" "$p12_password"
-  (umask 077; printf '%s\n' "$p12_password" > "clients/${name}/p12.password")
   echo "[证书] ${name}.p12 的导出密码保存在 clients/${name}/p12.password"
 done
 
@@ -417,10 +468,16 @@ docker compose up -d
 docker compose ps
 ```
 
-`issue-client-cert.sh` 用 `mosquitto/certs` 中的 CA 签发一份客户端证书。第一个参数是客户端名称，它会成为证书的 CN；第二个参数是 p12 的导出密码，省略时交互式询问。产物写入 `clients/<名称>/`：`client.crt` 与 `client.key` 供下位机使用，`client.p12` 携带完整证书链，供上位机工作站导入系统或浏览器证书库，`ca.crt` 是 CA 证书的副本，供分发。补签新设备时以 root 执行
+eclipse-mosquitto 2.1 镜像以 root 启动，入口脚本把 `/mosquitto/data` 交给 uid 1883，随后 mosquitto 自行降权到该用户运行，因此 `server.key`、`passwd` 与 `data` 目录都要归 1883 所有。`ca.key` 是 CA 的私钥，只用于签发证书，脚本把它留在 root 名下且权限 600；`mosquitto/certs` 整个目录被挂载进 broker 容器，broker 进程读不到它，容器被攻破也无法伪造客户端证书。
+
+服务器证书与客户端证书有效期 825 天，CA 为 3650 天。修改 `.env` 后重新执行 `sudo ./setup.sh`：它保留 CA，重新生成服务器证书与密码文件，并重签 `MQTT_CLIENTS` 中的全部客户端证书。下位机与浏览器信任的是 CA，服务器证书更换后不需要重新导入；被重签的客户端证书需要重新分发。只新增一台设备时不必重跑 `setup.sh`，单独执行 `issue-client-cert.sh` 即可。
+
+`issue-client-cert.sh` 用 `mosquitto/certs` 中的 CA 签发一份客户端证书。第一个参数是客户端名称，它会成为证书的 CN；第二个参数是 p12 的导出密码，省略时交互式询问；两种方式下密码都会写入 `clients/<名称>/p12.password`。产物写入 `clients/<名称>/`：`client.crt` 与 `client.key` 供下位机使用，`client.p12` 携带完整证书链，供上位机工作站导入系统或浏览器证书库，`ca.crt` 是 CA 证书的副本，供分发。补签新设备时以 root 执行
+
 ```sh
 sudo ./issue-client-cert.sh lower-perch
 ```
+
 ```sh
 #!/usr/bin/env bash
 set -euo pipefail
@@ -464,8 +521,91 @@ openssl pkcs12 -export -name "${name}" \
   -passout "pass:${p12_password}" \
   -out "${out}/client.p12"
 rm -f "${out}/client.csr" "${out}/client.ext"
+(umask 077; printf '%s\n' "${p12_password}" > "${out}/p12.password")
 
 chmod 600 "${out}/client.key" "${out}/client.p12"
 chmod 644 "${out}/client.crt" "${out}/ca.crt"
 echo "[证书] 已签发客户端证书 ${name}，产物位于 ${out}/"
+```
+
+# 上位机在工作站上的部署
+
+上位机是一个静态站点：`host/Dockerfile` 的 prod 阶段先用 node 镜像执行 `npm run build` 生成 `dist/`，再把产物交给 nginx 镜像，以 HTTP 80 端口提供。`host/.env` 中的 MQTT 与 MediaMTX 参数在构建时写入脚本，因此 `.env` 是构建输入，改动后要重新构建镜像；这些值随静态文件分发，任何能打开页面的人都能读到，这与“连接者都是可信操作者”的前提一致。
+
+工作站需要 Docker（Linux 的 docker-ce，或 Windows、macOS 的 Docker Desktop）以及支持客户端证书的浏览器（Chrome、Edge 或 Firefox）。以下命令在 bash 中执行，Windows 在 WSL 或 Git Bash 中执行，目录可以换成任意位置。
+
+## 取回证书
+
+VPS 上的 `setup.sh` 为 `.env` 的 `MQTT_CLIENTS` 中列出的每个名称签发一份客户端证书，工作站使用为自己签发的那一份；之后新增的工作站用 `issue-client-cert.sh` 单独签发，名称建议为 `host-<工作站名>`，执行方式见上一节。从 VPS 取回三个文件
+
+```sh
+scp root@<VM_IP>:<VPS 上的 mqtt-media-stack 路径>/clients/<工作站名称>/{ca.crt,client.p12,p12.password} .
+```
+
+`ca.crt` 导入操作系统的受信任根证书存储，`client.p12` 导入个人证书存储，导入密码在 `p12.password` 文件中。各操作系统的导入步骤见 interface.md 的“工作站准备”。缺少 `ca.crt` 时浏览器拒绝 `wss://` 连接；没有导入 `client.p12` 时，浏览器弹出的证书选择框是空的。
+
+## 准备配置
+
+```sh
+mkdir -p ~/stan-fish && cd ~/stan-fish
+git clone <仓库地址> repo
+cp repo/host/.env.example repo/host/.env
+```
+
+编辑 `repo/host/.env`，每一项都来自 VPS 上的 `.env`
+
+| `host/.env` | VPS `.env` | 说明 |
+|---|---|---|
+| `MQTT_IP` | `VM_IP` | 必须与服务器证书 SAN 中的地址一致，浏览器据此校验 `wss://` 的证书 |
+| `MQTT_USER` | `MQTT_USER` | |
+| `MQTT_PASSWORD` | `MQTT_PASSWORD` | |
+| `MQTT_WS_PORT` | `MQTT_WS_PORT` | 默认 9001 |
+| `MTX_IP` | `VM_IP` | WHEP 信令地址的主机 |
+| `MTX_WEBRTC_HTTP_PORT` | `MTX_WEBRTC_HTTP_PORT` | 默认 8889 |
+| `MTX_READ_USER` | `MTX_READ_USER` | |
+| `MTX_READ_PASSWORD` | `MTX_READ_PASSWORD` | |
+
+VPS 设置了 `MQTT_HOSTNAME` 并以该域名连接时，`MQTT_IP` 填该域名。工作站所在网络需要放通到 VPS 的 9001/tcp、8889/tcp 与 8189/udp 出站。
+
+## 启动
+
+在 `~/stan-fish/host-deploy` 写入 `compose.yaml`
+```yaml
+services:
+  host:
+    build:
+      context: ../repo/host
+      target: prod
+
+    image: stan-fish/host:latest
+    container_name: host
+    restart: unless-stopped
+    ports:
+      - "80:80"
+```
+
+`.env` 位于构建上下文 `repo/host` 之内，Vite 在构建时读取它；`host/.gitignore` 忽略了 `.env`，`git pull` 不会覆盖它。Docker Hub 拉取与 npm 安装较慢时，可以为 Docker 配置镜像站（同下位机一节的 `daemon.json`，Docker Desktop 在 Settings 中的 Docker Engine 页编辑），npm 源可以在 `host/Dockerfile` 的 build 阶段的 `npm ci` 之前加一行 `RUN npm config set registry https://registry.npmmirror.com`。
+
+```sh
+mkdir -p ~/stan-fish/host-deploy
+# 把上面的 compose.yaml 放入该目录
+cd ~/stan-fish/host-deploy
+docker compose up -d --build
+docker compose ps
+docker compose logs -f
+```
+
+工作站的 80 端口被占用时，把 `ports` 改为 `"8080:80"` 一类的映射。Windows 上 Docker Desktop 需要开启随登录启动，否则重启后站点不会自动运行。
+
+## 管理操作
+
+```sh
+# 停止
+docker compose stop
+# 更新代码或修改 host/.env 之后
+git -C ../repo pull --ff-only && docker compose up -d --build
+# 回退到某个提交
+git -C ../repo checkout <sha> && docker compose up -d --build
+# 清理悬空镜像
+docker image prune
 ```
