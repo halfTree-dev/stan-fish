@@ -103,7 +103,7 @@ describe('MainView', () => {
     expect(useWindowsStore().isOpen(A, 'thruster')).toBe(true)
     expect(wrapper.find('.modal').exists()).toBe(true)
     await footButton(wrapper, '退出').trigger('click')
-    expect(wrapper.find('.window').text()).toContain('推进器 · KingFish')
+    expect(wrapper.find('.window').text()).toContain('推进器(KingFish)')
     expect(wrapper.find('.workspace-mark').exists()).toBe(false)
   })
 

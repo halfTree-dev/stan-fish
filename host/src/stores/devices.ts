@@ -1,6 +1,8 @@
 import { computed, reactive, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { ControlManager, AliveLower, ControlSnapshot } from '../services/control'
+import type { InputSnapshot } from '../services/input'
+import { IDLE_SNAPSHOT } from '../services/input'
 import type { Feedback } from '../protocol/messages'
 
 export interface DevicesDeps {
@@ -20,12 +22,21 @@ export function defineDevicesStore(deps: DevicesDeps) {
       reason: '',
     })
     const latest = reactive<Record<string, Record<string, Feedback>>>({})
+    const input = reactive<InputSnapshot>({ ...IDLE_SNAPSHOT })
 
     const aliveCount = computed(() => alive.value.length)
     const followedCount = computed(() => followed.value.length)
     const names = computed(() => new Map(alive.value.map((item) => [item.id, item.name])))
     const isControlling = computed(() => control.value.state === 'established')
     const isPending = computed(() => control.value.state === 'pending')
+
+    function isControlTarget(lowerId: string): boolean {
+      return isControlling.value && control.value.target === lowerId
+    }
+
+    function setInput(snapshot: InputSnapshot): void {
+      Object.assign(input, snapshot)
+    }
 
     function setAlive(list: readonly AliveLower[]): void {
       alive.value = list.map((item) => ({ ...item }))
@@ -88,11 +99,14 @@ export function defineDevicesStore(deps: DevicesDeps) {
       followed,
       control,
       latest,
+      input,
       aliveCount,
       followedCount,
       names,
       isControlling,
       isPending,
+      isControlTarget,
+      setInput,
       setAlive,
       setFollowed,
       setControl,

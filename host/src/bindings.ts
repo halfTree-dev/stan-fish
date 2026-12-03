@@ -5,8 +5,10 @@
 
 import { watch } from 'vue'
 import { ALERT_REASONS, reasonText } from './lib/reasons'
+import type { Settings } from './lib/settings'
 import { readErrorMessage } from './protocol/messages'
-import { control, logger, mqtt, snapshot } from './services/runtime'
+import { control, input, logger, mqtt, snapshot } from './services/runtime'
+import type { InputSettings } from './services/input'
 import {
   useConnectionStore,
   useDevicesStore,
@@ -25,6 +27,16 @@ export interface BindingsNotifiers {
 
 function currentViewport(): Viewport {
   return { width: window.innerWidth, height: window.innerHeight - TOOLBAR_HEIGHT }
+}
+
+function inputSettings(settings: Settings): InputSettings {
+  return {
+    keyboardThrust: settings.keyboardThrust,
+    keyboardTurn: settings.keyboardTurn,
+    gamepadSampleMs: settings.gamepadSampleMs,
+    stickDeadzone: settings.stickDeadzone,
+    gamepadChangeThreshold: settings.gamepadChangeThreshold,
+  }
 }
 
 export function bindServices(notifiers: BindingsNotifiers): () => void {
@@ -132,6 +144,34 @@ export function bindServices(notifiers: BindingsNotifiers): () => void {
       () => [settings.value.snapshotPeriodMs, settings.value.snapshotLimit] as const,
       ([periodMs, limit]) => {
         snapshot.configure({ periodMs, limit })
+      },
+    ),
+  )
+
+  detach.push(
+    input.events.on('input', (state) => {
+      devices.setInput(state)
+    }),
+  )
+  input.configure(inputSettings(settings.value))
+  detach.push(
+    watch(
+      () =>
+        [
+          settings.value.keyboardThrust,
+          settings.value.keyboardTurn,
+          settings.value.gamepadSampleMs,
+          settings.value.stickDeadzone,
+          settings.value.gamepadChangeThreshold,
+        ] as const,
+      ([keyboardThrust, keyboardTurn, gamepadSampleMs, stickDeadzone, gamepadChangeThreshold]) => {
+        input.configure({
+          keyboardThrust,
+          keyboardTurn,
+          gamepadSampleMs,
+          stickDeadzone,
+          gamepadChangeThreshold,
+        })
       },
     ),
   )

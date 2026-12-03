@@ -7,6 +7,7 @@
 import { Ticker } from '../lib/ticker'
 import { ControlManager } from './control'
 import { Identity } from './identity'
+import { InputService } from './input'
 import { Logger } from './logger'
 import { MqttService } from './mqtt'
 import { connectMqtt } from './mqtt-client'
@@ -27,6 +28,7 @@ export const control = new ControlManager({
   isBackground: () => document.visibilityState === 'hidden',
 })
 export const snapshot = new SnapshotService({ source: control, log: logger.scope('snapshot') })
+export const input = new InputService({ control, log: logger.scope('input') })
 
 const ticker = new Ticker(TICK_INTERVAL_MS, () => {
   control.tick()

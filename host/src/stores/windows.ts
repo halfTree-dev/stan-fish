@@ -217,6 +217,7 @@ export const useWindowsStore = defineStore('windows', () => {
 
   return {
     items,
+    topZ,
     count,
     isEmpty,
     find,

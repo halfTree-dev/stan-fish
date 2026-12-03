@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // MainView.vue
 // 主显示界面的入口 vue 文件
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import ToolBar from '../components/toolbar/ToolBar.vue'
 import type { TabId } from '../components/toolbar/tabs'
 import ConnectionModal from '../components/modals/ConnectionModal.vue'
@@ -12,6 +12,7 @@ import LogModal from '../components/modals/LogModal.vue'
 import SettingsModal from '../components/modals/SettingsModal.vue'
 import WindowLayer from '../components/windows/WindowLayer.vue'
 import { useWindowsStore } from '../stores'
+import { input } from '../services/runtime'
 
 const windows = useWindowsStore()
 
@@ -25,6 +26,14 @@ function toggle(tab: TabId): void {
 function close(): void {
   active.value = null
 }
+
+onMounted(() => {
+  input.start()
+})
+
+onBeforeUnmount(() => {
+  input.stop()
+})
 </script>
 
 <template>

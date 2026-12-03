@@ -29,6 +29,7 @@ export default defineConfig({
           name: 'ui',
           environment: 'jsdom',
           include: ['src/**/*.component.test.ts'],
+          fileParallelism: false,
         },
       },
     ],
