@@ -173,6 +173,12 @@ docker compose exec lower bash
 
 # 跟踪日志
 docker compose logs -f
+
+# 只看每个容器最后 100 行
+docker compose logs -f --tail 100
+# 最近 10 分钟起
+docker compose logs -f --since 10m
+
 # 跟踪容器状态和重启次数
 docker inspect lower --format '{{.State.Status}} restarts={{.RestartCount}}'
 ```
@@ -373,10 +379,12 @@ paths:
 ```
 
 然后 root 执行由 AI 生成的本段自动证书签发与容器启动脚本。脚本会对 `.env` 中 `MQTT_CLIENTS` 列出的每个名称调用 `issue-client-cert.sh` 签发一份客户端证书，该脚本也可以在日后单独执行以补签新设备。执行前赋予两个脚本执行权限
+
 ```sh
 chmod +x setup.sh issue-client-cert.sh
 sudo ./setup.sh
 ```
+
 ```sh
 #!/usr/bin/env bash
 set -euo pipefail
@@ -398,10 +406,14 @@ set -a; . ./.env; set +a
 mkdir -p mosquitto/config mosquitto/certs mosquitto/data mediamtx
 
 # 自签证书
+# CA 必须带 keyUsage 扩展：下位机容器的 Python 3.13 起对 TLS 默认执行
+# RFC 5280 严格校验，会拒绝不带 keyUsage 的 CA 证书
 if [ ! -f mosquitto/certs/ca.crt ]; then
   openssl genrsa -out mosquitto/certs/ca.key 4096
   openssl req -x509 -new -sha256 -days 3650 \
     -subj "/CN=VM-Lab MQTT CA" \
+    -addext "basicConstraints=critical,CA:TRUE" \
+    -addext "keyUsage=critical,keyCertSign,cRLSign" \
     -key mosquitto/certs/ca.key -out mosquitto/certs/ca.crt
   echo "[证书] 已生成自签 CA"
 fi
@@ -425,7 +437,7 @@ openssl x509 -req -in mosquitto/certs/server.csr \
   -CAcreateserial -days 825 -sha256 \
   -extfile mosquitto/certs/server.ext \
   -out mosquitto/certs/server.crt
-openssl verify -CAfile mosquitto/certs/ca.crt mosquitto/certs/server.crt
+openssl verify -x509_strict -CAfile mosquitto/certs/ca.crt mosquitto/certs/server.crt
 
 # 更改权限
 chown 1883:1883 mosquitto/certs/server.key mosquitto/certs/server.crt mosquitto/certs/ca.crt
@@ -512,7 +524,7 @@ openssl x509 -req -in "${out}/client.csr" \
   -CAcreateserial -days 825 -sha256 \
   -extfile "${out}/client.ext" \
   -out "${out}/client.crt"
-openssl verify -CAfile mosquitto/certs/ca.crt "${out}/client.crt"
+openssl verify -x509_strict -CAfile mosquitto/certs/ca.crt "${out}/client.crt"
 cp mosquitto/certs/ca.crt "${out}/ca.crt"
 
 openssl pkcs12 -export -name "${name}" \
