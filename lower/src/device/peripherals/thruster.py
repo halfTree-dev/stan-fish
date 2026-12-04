@@ -42,9 +42,9 @@ class Thruster(Device):
                 # 从配置文件读取所有句柄然后启用
                 pwm = self._hardware.open_pwm(chip, channel)
                 opened[key] = pwm
-                pwm.polarity = "normal"
                 pwm.frequency = self._frequency
                 pwm.duty_cycle = 0.0
+                pwm.polarity = "normal"
                 pwm.enable()
             for pwm in opened.values():
                 pwm.duty_cycle = self._neutral
